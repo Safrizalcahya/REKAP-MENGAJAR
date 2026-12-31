@@ -1,0 +1,6 @@
+{
+  "name": "Rekap Mengajar",
+  "description": "Ekstraksi dan perincian otomatis jadwal kuliah (JADWAL I, II, III) menjadi tabel rekap mengajar siap ekspor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
