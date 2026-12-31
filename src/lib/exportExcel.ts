@@ -5,7 +5,7 @@ import {
   type ScheduleRow,
 } from '../types/schedule';
 import { formatDateShortId, formatDuration, formatTimeDot } from './scheduleParser';
-import { buildCohortSummaries, buildDoctorSummaries } from './summary';
+import { buildCategorySummaries, buildCohortSummaries, buildDoctorSummaries } from './summary';
 
 function formatRowForExport(row: ScheduleRow, dateFormat: DateDisplayFormat): (string | number)[] {
   const tanggalValue = dateFormat === 'id' ? formatDateShortId(row.tanggal) : row.tanggal;
@@ -14,6 +14,7 @@ function formatRowForExport(row: ScheduleRow, dateFormat: DateDisplayFormat): (s
     row.sumberTab,
     row.barisSumber,
     row.topikKegiatan,
+    row.kategori || 'LAINNYA',
     tanggalValue,
     formatTimeDot(row.jamMulai),
     formatTimeDot(row.jamSelesai),
@@ -46,6 +47,7 @@ export function exportRecapToExcel(
     { wch: 14 }, // SUMBER TAB
     { wch: 13 }, // BARIS SUMBER
     { wch: 46 }, // TOPIK KEGIATAN
+    { wch: 22 }, // KATEGORI
     { wch: 14 }, // TANGGAL
     { wch: 11 }, // JAM MULAI
     { wch: 12 }, // JAM SELESAI
@@ -123,6 +125,28 @@ export function exportRecapToExcel(
     { wch: 28 },
   ];
   XLSX.utils.book_append_sheet(wb, wsCohort, 'RINGKASAN ANGKATAN');
+
+  // Sheet 4: Summary per Category
+  const categorySummaries = buildCategorySummaries(rows);
+  const categoryData: (string | number)[][] = [
+    ['KATEGORI', 'JUMLAH SESI', 'PERSENTASE (%)', 'TOTAL MENIT', 'TOTAL DURASI'],
+    ...categorySummaries.map((c) => [
+      c.kategori,
+      c.jumlahSesi,
+      c.persentase,
+      c.totalMenit,
+      formatDuration(c.totalMenit),
+    ]),
+  ];
+  const wsCat = XLSX.utils.aoa_to_sheet(categoryData);
+  wsCat['!cols'] = [
+    { wch: 26 },
+    { wch: 13 },
+    { wch: 15 },
+    { wch: 13 },
+    { wch: 14 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsCat, 'RINGKASAN KATEGORI');
 
   XLSX.writeFile(wb, fileName);
 }

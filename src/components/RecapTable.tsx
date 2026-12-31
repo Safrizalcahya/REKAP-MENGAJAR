@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Pencil,
   Upload,
+  RefreshCw,
 } from 'lucide-react';
 import {
   RECAP_COLUMN_HEADERS,
@@ -36,9 +37,12 @@ interface RecapTableProps {
   onExportCsv: (filteredRows: ScheduleRow[]) => void;
   onExportExcelFiltered: (filteredRows: ScheduleRow[]) => void;
   onGoToUpload: () => void;
+  canRefreshFromUrl?: boolean;
+  isRefreshing?: boolean;
+  onRefreshFromUrl?: () => void;
 }
 
-type SortKey = 'tanggal' | 'barisMulai' | 'angkatan' | 'dokterPengajar' | 'sumberTab';
+type SortKey = 'tanggal' | 'barisMulai' | 'angkatan' | 'dokterPengajar' | 'sumberTab' | 'kategori';
 
 export function RecapTable({
   rows,
@@ -53,10 +57,14 @@ export function RecapTable({
   onExportCsv,
   onExportExcelFiltered,
   onGoToUpload,
+  canRefreshFromUrl,
+  isRefreshing,
+  onRefreshFromUrl,
 }: RecapTableProps) {
   const [searchQuery, setSearchQuery] = useState(initialSearch ?? '');
   const [selectedTab, setSelectedTab] = useState<string>('ALL');
   const [selectedAngkatan, setSelectedAngkatan] = useState<string>('ALL');
+  const [selectedKategori, setSelectedKategori] = useState<string>('ALL');
   const [onlyReview, setOnlyReview] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('tanggal');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -88,6 +96,11 @@ export function RecapTable({
     [rows]
   );
 
+  const uniqueKategori = useMemo(
+    () => [...new Set(rows.map((r) => r.kategori || 'LAINNYA'))].sort(),
+    [rows]
+  );
+
   const reviewCount = useMemo(
     () => rows.filter((r) => r.needsReview).length,
     [rows]
@@ -111,10 +124,12 @@ export function RecapTable({
     const list = expandedRows.filter((row) => {
       if (selectedTab !== 'ALL' && row.sumberTab !== selectedTab) return false;
       if (selectedAngkatan !== 'ALL' && row.angkatan !== selectedAngkatan) return false;
+      if (selectedKategori !== 'ALL' && (row.kategori || 'LAINNYA') !== selectedKategori) return false;
       if (onlyReview && !row.needsReview) return false;
       if (!q) return true;
       return (
         row.topikKegiatan.toLowerCase().includes(q) ||
+        (row.kategori || '').toLowerCase().includes(q) ||
         row.dokterPengajar.toLowerCase().includes(q) ||
         row.ruangan.toLowerCase().includes(q) ||
         row.teksAsli.toLowerCase().includes(q) ||
@@ -141,7 +156,7 @@ export function RecapTable({
     });
 
     return list;
-  }, [expandedRows, searchQuery, selectedTab, selectedAngkatan, onlyReview, sortKey, sortDir]);
+  }, [expandedRows, searchQuery, selectedTab, selectedAngkatan, selectedKategori, onlyReview, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -248,11 +263,27 @@ export function RecapTable({
           )}
         </div>
 
-        {fileName && (
-          <div className="text-xs text-slate-500 truncate max-w-sm">
-            Sumber: <span className="font-medium text-slate-700">{fileName}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {fileName && (
+            <div className="text-xs text-slate-500 truncate max-w-sm">
+              Sumber: <span className="font-medium text-slate-700">{fileName}</span>
+            </div>
+          )}
+          {canRefreshFromUrl && onRefreshFromUrl && (
+            <button
+              type="button"
+              onClick={onRefreshFromUrl}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              {isRefreshing ? 'Memperbarui...' : 'Perbarui'}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filter & action toolbar */}
@@ -308,6 +339,24 @@ export function RecapTable({
             {uniqueAngkatan.map((a) => (
               <option key={a} value={a}>
                 {a}
+              </option>
+            ))}
+          </select>
+
+          {/* Kategori selector */}
+          <select
+            value={selectedKategori}
+            onChange={(e) => {
+              setSelectedKategori(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter Kategori"
+            className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-700"
+          >
+            <option value="ALL">Semua Kategori ({uniqueKategori.length})</option>
+            {uniqueKategori.map((k) => (
+              <option key={k} value={k}>
+                {k}
               </option>
             ))}
           </select>
@@ -401,7 +450,7 @@ export function RecapTable({
             CSV
           </button>
 
-          {(selectedTab !== 'ALL' || selectedAngkatan !== 'ALL' || searchQuery || onlyReview) && (
+          {(selectedTab !== 'ALL' || selectedAngkatan !== 'ALL' || selectedKategori !== 'ALL' || searchQuery || onlyReview) && (
             <button
               type="button"
               onClick={() => onExportExcelFiltered(filteredRows)}
@@ -424,6 +473,7 @@ export function RecapTable({
                     ANGKATAN: 'angkatan',
                     'SUMBER TAB': 'sumberTab',
                     'BARIS SUMBER': 'barisMulai',
+                    KATEGORI: 'kategori',
                     TANGGAL: 'tanggal',
                     'DOKTER PENGAJAR': 'dokterPengajar',
                   };
@@ -433,9 +483,9 @@ export function RecapTable({
                       key={col}
                       className={`py-2.5 px-3 whitespace-nowrap border-r border-slate-200/70 last:border-r-0 ${
                         col === 'TOPIK KEGIATAN' ? 'min-w-[260px]' : ''
-                      } ${col === 'TEKS ASLI' ? 'min-w-[280px]' : ''} ${
-                        col === 'DOKTER PENGAJAR' ? 'min-w-[210px]' : ''
-                      }`}
+                      } ${col === 'KATEGORI' ? 'min-w-[140px]' : ''} ${
+                        col === 'TEKS ASLI' ? 'min-w-[280px]' : ''
+                      } ${col === 'DOKTER PENGAJAR' ? 'min-w-[210px]' : ''}`}
                     >
                       {key ? (
                         <button
@@ -458,7 +508,7 @@ export function RecapTable({
             <tbody className="divide-y divide-slate-100">
               {visibleRows.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-sm text-slate-500">
+                  <td colSpan={14} className="py-12 text-center text-sm text-slate-500">
                     Tidak ada baris yang cocok dengan filter pencarian.
                   </td>
                 </tr>
@@ -490,6 +540,9 @@ export function RecapTable({
                         {row.catatan && (
                           <div className="mt-1 text-[11px] text-teal-800">{row.catatan}</div>
                         )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap text-[11px] font-medium text-slate-800 border-r border-slate-100">
+                        {row.kategori || 'LAINNYA'}
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums text-slate-700 border-r border-slate-100">
                         {tanggalCell || (

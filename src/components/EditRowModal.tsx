@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Save, Trash2 } from 'lucide-react';
-import type { ScheduleRow } from '../types/schedule';
+import { CATEGORY_OPTIONS, type ScheduleRow } from '../types/schedule';
 import { computeDurationMinutes, formatDateId } from '../lib/scheduleParser';
 
 interface EditRowModalProps {
@@ -13,6 +13,7 @@ interface EditRowModalProps {
 export function EditRowModal({ row, onClose, onSave, onDelete }: EditRowModalProps) {
   const [angkatan, setAngkatan] = useState('');
   const [topikKegiatan, setTopikKegiatan] = useState('');
+  const [kategori, setKategori] = useState('');
   const [tanggal, setTanggal] = useState('');
   const [jamMulai, setJamMulai] = useState('');
   const [jamSelesai, setJamSelesai] = useState('');
@@ -23,6 +24,7 @@ export function EditRowModal({ row, onClose, onSave, onDelete }: EditRowModalPro
     if (!row) return;
     setAngkatan(row.angkatan);
     setTopikKegiatan(row.topikKegiatan);
+    setKategori(row.kategori || 'LAINNYA');
     setTanggal(row.tanggal);
     setJamMulai(row.jamMulai);
     setJamSelesai(row.jamSelesai);
@@ -58,6 +60,7 @@ export function EditRowModal({ row, onClose, onSave, onDelete }: EditRowModalPro
       ...row,
       angkatan: angkatan.trim(),
       topikKegiatan: topikKegiatan.trim(),
+      kategori: kategori.trim().toUpperCase() || 'LAINNYA',
       tanggal: cleanTanggal,
       tanggalLabel: cleanTanggal ? formatDateId(cleanTanggal) : '',
       jamMulai: normStart,
@@ -173,6 +176,26 @@ export function EditRowModal({ row, onClose, onSave, onDelete }: EditRowModalPro
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="field-kategori" className="block text-xs font-medium text-slate-700">
+              Kategori Kegiatan
+            </label>
+            <input
+              id="field-kategori"
+              list="kategori-options"
+              type="text"
+              value={kategori}
+              onChange={(e) => setKategori(e.target.value)}
+              placeholder="UTB / UAB / UPRAK / KULIAH PAKAR / PLENO / MKDU"
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
+            />
+            <datalist id="kategori-options">
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt} value={opt} />
+              ))}
+            </datalist>
           </div>
 
           <div className="space-y-1.5">

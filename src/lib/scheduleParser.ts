@@ -31,11 +31,11 @@ const TIME_RANGE_REGEX = /(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2}
 const ANGKATAN_REGEX = /angkatan\s*(20\d{2})/i;
 
 /**
- * Determine whether a sheet tab is likely one of the primary schedule tabs (JADWAL I, II, III, etc.)
+ * Determine whether a sheet tab is one of the primary schedule tabs (JADWAL I, JADWAL II, JADWAL III)
  */
 export function isRecommendedScheduleSheet(name: string): boolean {
   const cleaned = name.trim().toUpperCase().replace(/\s+/g, ' ');
-  return /^JADWAL\s+(I{1,3}|IV|V|VI{0,3}|\d+)$/.test(cleaned);
+  return /^JADWAL\s+(I|II|III)$/.test(cleaned);
 }
 
 /**
@@ -209,7 +209,7 @@ export function extractAngkatanLabel(header: string): string {
 }
 
 const ROOM_PATTERN =
-  /\b(ONLINE|OFFLINE|DARING|LURING|ZOOM|K\.\s?\d+(?:\.\d+)*|R\.?\s*(?:Skills?\s*Lab|Tutorial(?:\s*\d+(?:\s*[,&-]\s*\d+)*)?|Kuliah|Kelas|Seminar|Sidang|CBT|OSCE|Diskusi|Pleno)(?:\s*\d+)?|Tutorial\s*\d+(?:\s*[,&-]\s*\d+)*|KK\s*\d+(?:\s*[,&-]\s*\d+)*|Lab\.?\s*[A-Za-z]+(?:\s+[A-Za-z]+)?|Teater\s*(?:Gd\.?|Gedung)?\s*[IVX\d]+(?:\s*Lt\.?\s*\d+)?|Gedung\s*[A-Za-z0-9.]+(?:\s*Lt\.?\s*\d+)?|Gd\.?\s*[A-Za-z0-9.]+(?:\s*Lt\.?\s*\d+)?|Auditorium(?:\s*[A-Za-z0-9.]+)?|Aula(?:\s*[A-Za-z0-9.]+)?|Sesuai\s+Kesepakatan(?:\s+dengan\s+Pembimbing)?)\b/i;
+  /\b(ONLINE|OFFLINE|DARING|LURING|ZOOM|K\.\s?\d+(?:\.\d+)*|R\.?\s*(?:Skills?\s*Lab|Tutorial|KK|Kuliah|Kelas|Seminar|Sidang|CBT|OSCE|Diskusi|Pleno)(?:\s*\d+(?:\s*(?:[,&-]|dan)\s*\d+)*)?|Tutorial\s*\d+(?:\s*(?:[,&-]|dan)\s*\d+)*|KK\s*\d+(?:\s*(?:[,&-]|dan)\s*\d+)*|Lab\.?\s*[A-Za-z]+(?:\s+[A-Za-z]+)?|Teater\s*(?:Gd\.?|Gedung)?\s*[IVX\d]+(?:\s*Lt\.?\s*\d+)?|Gedung\s*[A-Za-z0-9.]+(?:\s*Lt\.?\s*\d+)?|Gd\.?\s*[A-Za-z0-9.]+(?:\s*Lt\.?\s*\d+)?|Auditorium(?:\s*[A-Za-z0-9.]+)?|Aula(?:\s*[A-Za-z0-9.]+)?|Sesuai\s+Kesepakatan(?:\s+dengan\s+Pembimbing)?)\b/i;
 
 const NON_DOCTOR_NAME_PATTERN =
   /([A-Za-z][A-Za-z.'\s]{2,40},\s*(?:M\.?\s*Kom|S\.?\s*Kom|M\.?\s*Kes|S\.?\s*Ked|S\.?\s*KM|M\.?\s*KM|M\.?\s*Si|M\.?\s*Sc|M\.?\s*Pd|M\.?\s*Farm|Apt\.?|S\.?\s*Si|Ph\.?\s*D|M\.?\s*Psi|S\.?\s*Psi|M\.?\s*T|S\.?\s*T|M\.?\s*Kep|Ns\.?)(?:\s*,?\s*(?:M\.?\s*Kom|S\.?\s*Kom|M\.?\s*Kes|M\.?\s*Si|M\.?\s*Sc|Ph\.?\s*D|Apt\.?))*)/i;
@@ -408,10 +408,10 @@ function extractRoom(raw: string): string {
     }
   }
 
-  // 4. Fallback: explicit room code like K.3.3 / K.3.7 / Lab Anatomi / R.Skills Lab anywhere in text
+  // 4. Fallback: explicit room code like K.3.3 / K.3.7 / Lab Anatomi / R.Skills Lab / R.KK 4,5,6 anywhere in text
   if (candidates.length === 0) {
     const strongRoomMatch = raw.match(
-      /\b(ONLINE|OFFLINE|K\.\s?\d+(?:\.\d+)+|R\.?\s*(?:Skills?\s*Lab|Tutorial\s*\d+)|Lab\.?\s*[A-Za-z]+|Teater\s*(?:Gd\.?|Gedung)?\s*[IVX\d]+(?:\s*Lt\.?\s*\d+)?|Gedung\s*[A-Za-z0-9.]+)\b/i
+      /\b(ONLINE|OFFLINE|K\.\s?\d+(?:\.\d+)+|R\.?\s*(?:Skills?\s*Lab|Tutorial\s*\d+(?:\s*(?:[,&-]|dan)\s*\d+)*|KK\s*\d+(?:\s*(?:[,&-]|dan)\s*\d+)*)|Lab\.?\s*[A-Za-z]+|Teater\s*(?:Gd\.?|Gedung)?\s*[IVX\d]+(?:\s*Lt\.?\s*\d+)?|Gedung\s*[A-Za-z0-9.]+)\b/i
     );
     if (strongRoomMatch) {
       candidates.push(strongRoomMatch[0].trim());
@@ -500,7 +500,7 @@ function cleanTopicText(raw: string, doctors: string[], room: string): string {
         /\b(?:prof\.?\s*)?(?:dr\.?|dr,)\s*[A-Za-z]/i.test(part) ||
         NON_DOCTOR_NAME_PATTERN.test(part);
       const isRoomOnly =
-        /^(ONLINE|OFFLINE|DARING|LURING|ZOOM|K\.\d+(?:\.\d+)*|R\.?\s*[\w\s\d,]+|Tutorial\s*[\d,\s&-]+|KK\s*[\d,\s&-]+|Lab\.?\s*[\w\s]+|Gedung\s*[\w.\s]+|Gd\.?\s*[\w.\s]+|Teater\s*[\w.\s]+|Sesuai\s+Kesepakatan.*)$/i.test(
+        /^(ONLINE|OFFLINE|DARING|LURING|ZOOM|K\.\d+(?:\.\d+)*|R\.?\s*[\w\s\d,&-]+|Tutorial\s*[\d,\s&-]+|KK\s*[\d,\s&-]+|Lab\.?\s*[\w\s]+|Gedung\s*[\w.\s]+|Gd\.?\s*[\w.\s]+|Teater\s*[\w.\s]+|Sesuai\s+Kesepakatan.*)$/i.test(
           part
         );
       if (!hasDoctor && !isRoomOnly) {
@@ -516,7 +516,7 @@ function cleanTopicText(raw: string, doctors: string[], room: string): string {
     if (/\b(?:dr\.?|Dr\.?)\s+[A-Za-z]/i.test(trimmed)) return '';
     if (/^mulai\s+jam/i.test(trimmed)) return '';
     if (
-      /^(ONLINE|OFFLINE|DARING|LURING|K\.\d+(?:\.\d+)*|R\.?\s*[\w\s\d,]+|Tutorial\s*[\d,\s&-]+|KK\s*[\d,\s&-]+|Lab\.?\s*[\w\s]+)$/i.test(
+      /^(ONLINE|OFFLINE|DARING|LURING|K\.\d+(?:\.\d+)*|R\.?\s*[\w\s\d,&-]+|Tutorial\s*[\d,\s&-]+|KK\s*[\d,\s&-]+|Lab\.?\s*[\w\s]+)$/i.test(
         trimmed
       )
     ) {
@@ -552,6 +552,123 @@ function cleanTopicText(raw: string, doctors: string[], room: string): string {
   return text || raw.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Automatically classify a schedule activity into its teaching category.
+ * Handles FK Dinus conventions carefully (e.g. UTB/UAB exam tags vs "UTBKuliah Pakar" syllabus markers,
+ * UPRAK for anatomy/physiology/PA/PK/histology practical exams, MKDU for general non-FK courses).
+ */
+export function classifyActivityCategory(topik: string, rawText: string): string {
+  const t = topik.replace(/\s+/g, ' ').trim();
+  const r = rawText.replace(/\s+/g, ' ').trim();
+  const combined = `${t} | ${r}`;
+
+  // 1. MKDU — Non-FK general university courses (check early for PTI, Bahasa, Agama, Kewirausahaan, Pancasila, etc.)
+  const mkduRegex =
+    /\b(bahasa\s+inggris|b\.?\s*inggris|english|bahasa\s+indonesia|b\.?\s*indonesia|bindo|kewirausahaan|entrepreneur(?:ship)?|technopreneur(?:ship)?|agama(?:\s+(?:islam|kristen|katolik|hindu|buddha|budha|konghucu))?|pendidikan\s+agama|\bpai\b|pancasila|kewarganegaraan|\bpkn\b|\bppkn\b|wawasan\s+kebangsaan|bela\s+negara|\bmkdu\b|character\s+building|pengembangan\s+karakter|pengantar\s+teknologi\s+informasi|\bpti\b|olahraga)\b/i;
+
+  // 2. UTB — Ujian Tengah Blok (avoid false positive on syllabus markers like "UTBKuliah Pakar" or trailing "K.3.3 UTB")
+  const isUtbMarkerOnLecture =
+    /^UTB\s*Kuliah/i.test(r) ||
+    (/\b(kuliah\s+pakar|pleno|tutorial)\b/i.test(t) && !/\b(ujian\s+tengah\s+blok|remidi\s+utb|remedial\s+utb|uts\s+blok)\b/i.test(combined));
+  if (
+    /\b(ujian\s+tengah\s+blok|remidi\s+utb|remedial\s+utb|uts\s+blok)\b/i.test(combined) ||
+    (!isUtbMarkerOnLecture && /\bUTB\b/i.test(t))
+  ) {
+    return 'UTB';
+  }
+
+  // 3. UAB — Ujian Akhir Blok (avoid false positive on syllabus markers attached to lectures)
+  const isUabMarkerOnLecture =
+    /^UAB\s*Kuliah/i.test(r) ||
+    (/\b(kuliah\s+pakar|pleno|tutorial)\b/i.test(t) && !/\b(ujian\s+akhir\s+blok|remidi\s+uab|remedial\s+uab|uas\s+blok)\b/i.test(combined));
+  if (
+    /\b(ujian\s+akhir\s+blok|remidi\s+uab|remedial\s+uab|uas\s+blok)\b/i.test(combined) ||
+    (!isUabMarkerOnLecture && /\bUAB\b/i.test(t))
+  ) {
+    return 'UAB';
+  }
+
+  // 4. UPRAK — Ujian Praktikum (anatomi, fisiologi, PA, PK, histo, mikro, farmako, biokim, parasito, etc.)
+  if (
+    /\b(uprak|ujian\s+(?:remidi\s+|remedial\s+)?praktikum|remidi\s+(?:ujian\s+)?praktikum|remedial\s+(?:ujian\s+)?praktikum|ujian\s+(?:anatomi|fisiologi|histologi|histo|patologi|pa|pk|mikrobiologi|farmakologi|farmako|biokimia|parasitologi))\b/i.test(
+      combined
+    )
+  ) {
+    return 'UPRAK';
+  }
+
+  // 5. OSCE (ujian/remidi/briefing OSCE)
+  if (/\b(osce)\b/i.test(combined)) {
+    return 'OSCE';
+  }
+
+  // 6. MKDU check (runs BEFORE generic UTS/UAS/Kuliah so "PTI-KP-01 Pengantar Teknologi Informasi" & "UTS PTI" become MKDU)
+  if (mkduRegex.test(combined)) {
+    return 'MKDU';
+  }
+
+  // 7. Generic exams (UTS / UAS / Ujian)
+  if (/\b(uts|uas|ujian|remidi|remedial)\b/i.test(t)) {
+    return 'UJIAN';
+  }
+
+  // 8. PLENO (check before Kuliah Pakar / Tutorial)
+  if (/\b(pleno)\b/i.test(t) || /-PL-\d+/i.test(r)) {
+    return 'PLENO';
+  }
+
+  // 9. KULIAH PAKAR (match even when syllabus tag like "UTB" is glued directly before "Kuliah Pakar")
+  if (/kuliah\s+pakar/i.test(combined)) {
+    return 'KULIAH PAKAR';
+  }
+
+  // 10. KULIAH PENGANTAR / Pengantar Blok
+  if (/\b(kuliah\s+pengantar|pengantar\s+blok)\b/i.test(combined) || /-KP-00\b/i.test(r)) {
+    return 'KULIAH PENGANTAR';
+  }
+
+  // 11. TUTORIAL
+  if (/\b(tutorial|tutor)\b/i.test(t) || /-TUT-\d+/i.test(r)) {
+    return 'TUTORIAL';
+  }
+
+  // 12. PRAKTIKUM (after UPRAK!)
+  if (/\b(praktikum)\b/i.test(t) || /-PR-/i.test(r)) {
+    return 'PRAKTIKUM';
+  }
+
+  // 13. KK — Keterampilan Klinik / Skills Lab
+  if (
+    /\b(keterampilan\s+klinik|skills?\s*lab)\b/i.test(combined) ||
+    /-KK-\d+/i.test(r) ||
+    /^KK\s*[\dIVX]+[:\s-]/i.test(t)
+  ) {
+    return 'KK';
+  }
+
+  // 14. PENUGASAN TERSTRUKTUR
+  if (/\b(penugasan\s+terstruktur|tugas\s+terstruktur)\b/i.test(combined) || /-PT-\d+/i.test(r)) {
+    return 'PENUGASAN TERSTRUKTUR';
+  }
+
+  // 15. BELAJAR MANDIRI
+  if (/\b(belajar\s+mandiri)\b/i.test(combined) || /-BM-\d+/i.test(r)) {
+    return 'BELAJAR MANDIRI';
+  }
+
+  // 16. SKRIPSI / PENULISAN ILMIAH
+  if (/\b(skripsi|penulisan\s+ilmiah|semhas|seminar\s+hasil|sidang|bimbingan)\b/i.test(combined)) {
+    return 'SKRIPSI / PENULISAN ILMIAH';
+  }
+
+  // 17. Remaining KP (Kuliah Pakar / Kuliah interaktif codes)
+  if (/\b(kuliah)\b/i.test(t) || /-KP-?\d+/i.test(r)) {
+    return 'KULIAH PAKAR';
+  }
+
+  return 'LAINNYA';
+}
+
 export function parseActivityCell(params: {
   rawText: string;
   angkatanFull: string;
@@ -581,6 +698,7 @@ export function parseActivityCell(params: {
   const room = extractRoom(trimmedRaw);
   const timeOverride = extractInlineTimeOverride(trimmedRaw, baseStart, baseEnd);
   const topic = cleanTopicText(trimmedRaw, doctors, room);
+  const kategori = classifyActivityCategory(topic, trimmedRaw);
 
   const tanggal = dateInfo?.iso ?? '';
   const tanggalLabel = dateInfo?.label ?? '';
@@ -610,6 +728,7 @@ export function parseActivityCell(params: {
     barisMulai: startRow1Based,
     barisSelesai: endRow1Based,
     topikKegiatan: topic,
+    kategori,
     tanggal,
     tanggalLabel,
     jamMulai,
@@ -877,9 +996,41 @@ export function parseWorksheet(
   };
 }
 
+export function readExcelBuffer(buffer: ArrayBuffer): XLSX.WorkBook {
+  return XLSX.read(buffer, { type: 'array', cellDates: false });
+}
+
 export async function readExcelFile(file: File): Promise<XLSX.WorkBook> {
   const buffer = await file.arrayBuffer();
-  return XLSX.read(buffer, { type: 'array', cellDates: false });
+  return readExcelBuffer(buffer);
+}
+
+export async function fetchGoogleSheetWorkbook(
+  url: string
+): Promise<{ workbook: XLSX.WorkBook; spreadsheetId: string }> {
+  const res = await fetch('/api/fetch-sheet', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+
+  if (!res.ok) {
+    let message = 'Gagal memuat spreadsheet dari link Google Sheets.';
+    try {
+      const payload = (await res.json()) as { error?: string };
+      if (payload?.error) message = payload.error;
+    } catch {
+      // Fallback to default message
+    }
+    throw new Error(message);
+  }
+
+  const spreadsheetId = res.headers.get('X-Spreadsheet-Id') ?? 'google-sheet';
+  const buffer = await res.arrayBuffer();
+  return {
+    workbook: readExcelBuffer(buffer),
+    spreadsheetId,
+  };
 }
 
 export function parseSelectedSheets(
@@ -901,23 +1052,101 @@ export function parseSelectedSheets(
 }
 
 /**
- * Expand rows into "1 row per doctor" mode if requested by the user.
+ * Expand a combined room notation into individual room labels preserving written order.
+ * Examples:
+ *  - "R.KK 4,5,6"            -> ["R.KK 4", "R.KK 5", "R.KK 6"]
+ *  - "Tutorial 3,8,5,6,7"    -> ["Tutorial 3", "Tutorial 8", "Tutorial 5", "Tutorial 6", "Tutorial 7"]
+ *  - "KK 5,6,7,8,9"          -> ["KK 5", "KK 6", "KK 7", "KK 8", "KK 9"]
+ *  - "Tutorial 3-5"          -> ["Tutorial 3", "Tutorial 4", "Tutorial 5"]
+ *  - "R.KK 4, 5 & 6"         -> ["R.KK 4", "R.KK 5", "R.KK 6"]
+ *  - "K.3.7" / "ONLINE"      -> ["K.3.7"] / ["ONLINE"] (shared single room)
+ */
+export function expandRoomsList(rawRoom: string): { rooms: string[]; isMultiList: boolean } {
+  const cleaned = rawRoom.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return { rooms: [], isMultiList: false };
+
+  // Pattern: "<Prefix> <numbers separated by comma, &, dan, or range dash>"
+  // Example: "R.KK 4,5,6", "Tutorial 3,8,5,6,7", "KK 5-8"
+  const multiMatch = cleaned.match(
+    /^([A-Za-z][A-Za-z.\s]{0,20}?)\s*(\d+(?:\s*(?:,|-|&|\bdan\b)\s*\d+)+)$/i
+  );
+  if (multiMatch) {
+    const prefix = multiMatch[1].replace(/\s+/g, ' ').trim();
+    const spec = multiMatch[2].replace(/\s*\bdan\b\s*/gi, ',').replace(/\s*&\s*/g, ',');
+    const tokens = spec.split(',').map((t) => t.trim()).filter(Boolean);
+    const expanded: string[] = [];
+
+    for (const token of tokens) {
+      const rangeMatch = token.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (rangeMatch) {
+        const start = Number(rangeMatch[1]);
+        const end = Number(rangeMatch[2]);
+        if (end >= start && end - start <= 20) {
+          for (let n = start; n <= end; n++) {
+            expanded.push(`${prefix} ${n}`);
+          }
+          continue;
+        }
+      }
+      if (/^\d+$/.test(token)) {
+        expanded.push(`${prefix} ${token}`);
+      }
+    }
+
+    if (expanded.length >= 2) {
+      return { rooms: expanded, isMultiList: true };
+    }
+  }
+
+  // Fallback: explicit slash-separated rooms when different (e.g. "K.3.3 / K.3.7")
+  if (cleaned.includes(' / ')) {
+    const parts = cleaned.split(/\s*\/\s*/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      return { rooms: parts, isMultiList: true };
+    }
+  }
+
+  return { rooms: [cleaned], isMultiList: false };
+}
+
+/**
+ * Expand rows into "1 row per doctor" mode, pairing each doctor 1-to-1 with their room.
+ * Rules:
+ *  - Number of output rows ALWAYS follows the number of doctors (when >= 1 doctor).
+ *  - If room is a multi-room list (e.g. "R.KK 4,5,6", "Tutorial 3,4,5,6,7", "KK 5,6,7"),
+ *    pair by index; any extra doctor without a room gets "-".
+ *  - If room is a single shared room (e.g. "K.3.7", "ONLINE", "R.Skills Lab"),
+ *    every doctor receives that same shared room.
+ *  - If no room is present, every doctor gets "-".
  */
 export function expandRowsByDoctor(rows: ScheduleRow[]): ScheduleRow[] {
   const result: ScheduleRow[] = [];
   for (const row of rows) {
     if (row.dokterList.length <= 1) {
       result.push(row);
-    } else {
-      row.dokterList.forEach((doc, idx) => {
-        result.push({
-          ...row,
-          id: `${row.id}-d${idx}`,
-          dokterPengajar: doc,
-          dokterList: [doc],
-        });
-      });
+      continue;
     }
+
+    const { rooms, isMultiList } = expandRoomsList(row.ruangan);
+    row.dokterList.forEach((doc, idx) => {
+      let assignedRoom = '-';
+      if (rooms.length === 0) {
+        assignedRoom = '-';
+      } else if (isMultiList) {
+        assignedRoom = rooms[idx] ?? '-';
+      } else {
+        // Single shared room (e.g., K.3.7, ONLINE, R.Skills Lab)
+        assignedRoom = rooms[0] || '-';
+      }
+
+      result.push({
+        ...row,
+        id: `${row.id}-d${idx}`,
+        dokterPengajar: doc,
+        dokterList: [doc],
+        ruangan: assignedRoom,
+      });
+    });
   }
   return result;
 }

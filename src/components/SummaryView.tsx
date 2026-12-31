@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, ArrowRight, Upload } from 'lucide-react';
 import type { ScheduleRow } from '../types/schedule';
 import { formatDateShortId, formatDuration } from '../lib/scheduleParser';
-import { buildCohortSummaries, buildDoctorSummaries } from '../lib/summary';
+import { buildCategorySummaries, buildCohortSummaries, buildDoctorSummaries } from '../lib/summary';
 
 interface SummaryViewProps {
   rows: ScheduleRow[];
@@ -19,6 +19,7 @@ export function SummaryView({
 
   const doctorSummaries = useMemo(() => buildDoctorSummaries(rows), [rows]);
   const cohortSummaries = useMemo(() => buildCohortSummaries(rows), [rows]);
+  const categorySummaries = useMemo(() => buildCategorySummaries(rows), [rows]);
 
   const filteredDoctors = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,6 +96,48 @@ export function SummaryView({
                   </td>
                   <td className="py-2.5 px-4 text-xs text-slate-600">
                     {c.sumberTabList.join(' · ')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Category breakdown */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">
+            Ringkasan per Kategori
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Klasifikasi otomatis kegiatan seperti UTB, UAB, UPRAK, Kuliah Pakar, Pleno, dan MKDU
+          </p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-md overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs font-semibold text-slate-600">
+              <tr>
+                <th className="py-2.5 px-4">Kategori</th>
+                <th className="py-2.5 px-4 text-right">Jumlah Sesi</th>
+                <th className="py-2.5 px-4 text-right">Proporsi</th>
+                <th className="py-2.5 px-4 text-right">Total Durasi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {categorySummaries.map((cat) => (
+                <tr key={cat.kategori} className="hover:bg-slate-50/70">
+                  <td className="py-2.5 px-4 font-medium text-slate-900 whitespace-nowrap">
+                    {cat.kategori}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-900">
+                    {cat.jumlahSesi}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-600">
+                    {cat.persentase}%
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-900">
+                    {formatDuration(cat.totalMenit)}
                   </td>
                 </tr>
               ))}

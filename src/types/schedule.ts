@@ -7,6 +7,7 @@ export interface ScheduleRow {
   barisMulai: number;
   barisSelesai: number;
   topikKegiatan: string;
+  kategori: string;
   tanggal: string; // YYYY-MM-DD or raw fallback
   tanggalLabel: string; // e.g., "Senin, 14 September 2026"
   jamMulai: string; // HH:mm
@@ -56,6 +57,32 @@ export interface CohortSummary {
   sumberTabList: string[];
 }
 
+export interface CategorySummary {
+  kategori: string;
+  jumlahSesi: number;
+  totalMenit: number;
+  persentase: number;
+}
+
+export const CATEGORY_OPTIONS = [
+  'UTB',
+  'UAB',
+  'UPRAK',
+  'OSCE',
+  'KULIAH PAKAR',
+  'KULIAH PENGANTAR',
+  'PLENO',
+  'TUTORIAL',
+  'PRAKTIKUM',
+  'KK',
+  'MKDU',
+  'PENUGASAN TERSTRUKTUR',
+  'BELAJAR MANDIRI',
+  'SKRIPSI / PENULISAN ILMIAH',
+  'UJIAN',
+  'LAINNYA',
+] as const;
+
 export type DisplayMode = 'per_kegiatan' | 'per_dokter';
 export type DateDisplayFormat = 'iso' | 'id';
 export type ActiveTab = 'rekap' | 'ringkasan' | 'sumber';
@@ -65,6 +92,7 @@ export const RECAP_COLUMN_HEADERS = [
   'SUMBER TAB',
   'BARIS SUMBER',
   'TOPIK KEGIATAN',
+  'KATEGORI',
   'TANGGAL',
   'JAM MULAI',
   'JAM SELESAI',

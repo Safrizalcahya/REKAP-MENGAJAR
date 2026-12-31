@@ -1,4 +1,4 @@
-import type { CohortSummary, DoctorSummary, ScheduleRow } from '../types/schedule';
+import type { CategorySummary, CohortSummary, DoctorSummary, ScheduleRow } from '../types/schedule';
 
 export function buildDoctorSummaries(rows: ScheduleRow[]): DoctorSummary[] {
   const map = new Map<
@@ -99,4 +99,26 @@ export function buildCohortSummaries(rows: ScheduleRow[]): CohortSummary[] {
       sumberTabList: [...entry.tabSet].sort(),
     }))
     .sort((a, b) => b.angkatan.localeCompare(a.angkatan));
+}
+
+export function buildCategorySummaries(rows: ScheduleRow[]): CategorySummary[] {
+  const map = new Map<string, { kategori: string; jumlahSesi: number; totalMenit: number }>();
+  const total = rows.length || 1;
+
+  for (const row of rows) {
+    const key = row.kategori || 'LAINNYA';
+    const entry = map.get(key) ?? { kategori: key, jumlahSesi: 0, totalMenit: 0 };
+    entry.jumlahSesi += 1;
+    entry.totalMenit += row.durasiMenit;
+    map.set(key, entry);
+  }
+
+  return [...map.values()]
+    .map((e) => ({
+      kategori: e.kategori,
+      jumlahSesi: e.jumlahSesi,
+      totalMenit: e.totalMenit,
+      persentase: Math.round((e.jumlahSesi / total) * 1000) / 10,
+    }))
+    .sort((a, b) => b.jumlahSesi - a.jumlahSesi);
 }
